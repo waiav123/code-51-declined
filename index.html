@@ -79,49 +79,65 @@ footer.site{border-top:1px solid var(--line);margin-top:48px;padding:22px 0;colo
     <li><strong>The amount matters, not the price.</strong> The issuer does not see the plan page. It sees the authorisation request, which may include tax, a currency conversion, a buffer, or a test-charge pattern specific to that merchant.</li>
   </ul>
 
-  <p>The table below is the one page of this site that is meant to be lifted whole: for each response a payer actually sees, which link in the chain produced it, who holds the power to clear it, and what the next move is. Decline codes get mixed up constantly, and the fix for a 51 is close to the opposite of the fix for a do-not-honour.</p>
+  <h2 id="codes">Six ways code 51 fires, and who has to act in each</h2>
 
-  <h2 id="codes">Five responses, five different owners</h2>
+  <p>Code 51 is an issuer response for a temporary shortfall, not a verdict on the card, and the shortfall has six common shapes; the responsible party column is the one to read first, because four of the six cannot be fixed by the merchant at all.</p>
 
   <table>
     <thead>
-      <tr><th>What you see</th><th>Where it fired</th><th>Who can clear it</th><th>Next action for you</th></tr>
+      <tr><th>Symptom</th><th>Responsible party</th><th>Action</th><th>Retry window</th></tr>
     </thead>
     <tbody>
       <tr>
-        <td><code>51</code> insufficient funds</td>
-        <td>Issuer, available-balance check</td>
-        <td>You, by changing what is available at the moment of the request</td>
-        <td>Check pending holds and the authorisation amount, then retry once</td>
+        <td>Renewal declined though balance looks above price</td>
+        <td>You</td>
+        <td>Compare the authorisation amount with available balance, tax included</td>
+        <td>after 24h</td>
       </tr>
       <tr>
-        <td><code>do not honour</code></td>
-        <td>Issuer risk engine, before balance is even consulted</td>
-        <td>Issuer only, usually after a call or a verification step</td>
-        <td>Stop retrying. Contact the issuer, or use a different card</td>
+        <td>Second decline right after a failed attempt</td>
+        <td>You</td>
+        <td>Let the first pending hold age out before trying again</td>
+        <td>after 24h</td>
       </tr>
       <tr>
-        <td>3D Secure verification failed</td>
-        <td>Between merchant and issuer, after the code step</td>
-        <td>Depends on which half failed; see the diagnosis on the verification page</td>
-        <td>Identify the failing stage before touching the card</td>
+        <td>Card funded to exactly the plan price</td>
+        <td>You</td>
+        <td>Add headroom above the authorisation, never above the plan price</td>
+        <td>immediately</td>
       </tr>
       <tr>
-        <td>Charged, but subscription not active</td>
-        <td>After authorisation, in the merchant's fulfilment</td>
-        <td>Merchant billing support</td>
-        <td>Send the order id and the authorisation reference; do not pay twice</td>
+        <td>Same card declined at two unrelated merchants</td>
+        <td>Issuer</td>
+        <td>Ask the issuer which limit or block the request hit</td>
+        <td>do not retry</td>
       </tr>
       <tr>
-        <td>Card not supported / wrong region</td>
-        <td>Merchant's own pre-check, before any bank request</td>
-        <td>Nobody; the route is closed for that card type or country</td>
-        <td>Change payment method, not card number</td>
+        <td>Card funded in another currency than the charge</td>
+        <td>You</td>
+        <td>Fund the converted amount plus the issuer's conversion buffer</td>
+        <td>immediately</td>
+      </tr>
+      <tr>
+        <td>Card restricted to domestic use or frozen</td>
+        <td>Issuer</td>
+        <td>Ask the issuer to enable online cross-border card-not-present</td>
+        <td>do not retry until enabled</td>
       </tr>
     </tbody>
   </table>
 
-  <p>If the error text you are looking at is not on this list, the merchant's wording is almost certainly generic. The tell is that the same message appears for different underlying failures on the same site; a real issuer message names the code.</p>
+  <p>Bottom line: a code 51 with the same card and the same available balance is not a retry problem, and four of the six rows above are cleared by the issuer or by you, never by the merchant.</p>
+
+  <h3>What to do, in order</h3>
+  <ol>
+    <li>Read the actual code. If the merchant shows only "declined", get the code from the issuer app or a call, not from support chat.</li>
+    <li>Open the issuer app and list pending authorisations for the last few days, including the failed attempt itself.</li>
+    <li>Compare the pending total plus the requested amount against available balance, not against ledger balance.</li>
+    <li>Check the authorisation amount against the price you saw: tax, first-cycle setup and conversion all land inside it.</li>
+    <li>If balance is genuinely clean, ask the issuer which limit the request hit: daily cap, online cap, or a block.</li>
+    <li>Only after one of the five above has changed, retry once. A second identical request against an unchanged balance is wasted.</li>
+  </ol>
 
   <h2 id="balance">You have the money. Why is it still 51?</h2>
 
@@ -217,6 +233,7 @@ footer.site{border-top:1px solid var(--line);margin-top:48px;padding:22px 0;colo
 
   <h2>Related notes</h2>
   <ul>
+    <li><a href="https://waiav123.github.io/card-declined-ai/">Card declined on an AI subscription: seven reasons and who owns each</a></li>
     <li><a href="https://waiav123.github.io/3d-secure-failed/">3D Secure verification failed on a subscription: the seven checks, in order</a></li>
     <li><a href="https://waiav123.github.io/3ds-verify-failed/">3DS 验证失败、扣款未生效：国内卡的三种分支</a></li>
     <li><a href="https://waiav123.github.io/ai-sub-guide/">AI 订阅报错与掉线：中文排障索引</a></li>
